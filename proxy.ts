@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 const PROTECTED_PREFIXES = ["/dashboard", "/documents", "/shared"];
+const PROTECTED_API_PREFIXES = ["/api/documents", "/api/audit"];
 
 export async function proxy(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
@@ -36,9 +37,30 @@ export async function proxy(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const pathname = request.nextUrl.pathname;
+  const isProtectedApi = PROTECTED_API_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+  );
   const isProtectedRoute = PROTECTED_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
   );
+
+  // Defense-in-depth for protected API routes (individual handlers must still
+  // call requireVerifiedApiUser() and never rely solely on proxy.ts).
+  if (isProtectedApi) {
+    if (!user) {
+      return NextResponse.json(
+        { error: "Authentication required" },
+        { status: 401 }
+      );
+    }
+
+    if (!user.email_confirmed_at) {
+      return NextResponse.json(
+        { error: "Email verification required" },
+        { status: 403 }
+      );
+    }
+  }
 
   if (isProtectedRoute) {
     if (!user) {

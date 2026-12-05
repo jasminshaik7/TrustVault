@@ -81,3 +81,49 @@ The following foundation was completed prior to the Antigravity Agent session (g
   - Live end-to-end flows against the hosted Supabase project (registration email delivery, `/auth/callback` confirmation redirect, resend verification, invalid vs. valid login, logout, and `/dashboard` redirect enforcement) still require manual browser testing by the developer.
   - Supabase Dashboard URL Configuration (`Site URL` and `Redirect URLs` for `/auth/callback` and `/login`) must be configured manually.
   - Document upload, private storage buckets, sharing permissions (`view` / `download`), immediate revocation, and immutable audit logging are **not yet implemented**.
+
+---
+
+## 4. Antigravity Agent Prompts & Implementation Reports — Day 2 (December 5, 2026)
+
+### Session Task 6 — Day 2 Auth, Database & Storage Inspection
+- **User Prompt Summary:**
+  - Inspect existing authentication (`signUp`, `signInWithPassword`, cookies, `/auth/callback`), database, and Storage state without modifying files, executing SQL, or exposing `.env.local`, and propose a schema and RLS design for `profiles`, `documents`, `document_shares`, and `audit_logs`.
+- **Agent Report:**
+  - Documented all Supabase Auth methods in `app/login/page.tsx`, `lib/auth.ts`, `proxy.ts`, and `app/auth/callback/route.ts`, confirmed registered accounts currently live only in `auth.users`, noted that live Supabase Dashboard/DB/Storage cannot be inspected directly from this workspace, and proposed the 4-table schema + RLS + server-streaming design.
+
+### Session Task 7 — Initial `supabase/schema.sql` & `supabase/storage.sql` Drafts
+- **User Prompt Summary:**
+  - Prepare documented `supabase/schema.sql` and `supabase/storage.sql` migrations (without executing SQL) supporting owner-only document management, `'view'`/`'download'` shares, immediate revocation, append-only audit logs, non-recursive RLS, private Storage bucket, and a security test plan.
+- **Agent Implementation Report:**
+  - Created `supabase/schema.sql` and `supabase/storage.sql` with tables, indexes, `profiles` sync trigger + backfill, `SECURITY DEFINER` helpers, and RLS policies.
+
+### Session Task 8 — Iterative Security Reviews & SQL Hardening
+- **User Prompt Summary:**
+  - Perform multiple targeted security reviews and fixes across `supabase/schema.sql`, `supabase/storage.sql`, and `THREATS.md`:
+    1. Eliminate direct `storage.objects` recipient reads so `'view'`-only recipients cannot bypass the Next.js server endpoint.
+    2. Add `'login'` to `audit_logs.action` and preserve audit history across account/document deletions.
+    3. Revoke direct `INSERT`/`UPDATE`/`DELETE` privileges on `documents`, `document_shares`, and `audit_logs` from `anon` and `authenticated` so all mutations and audit logs run through trusted server-side `service_role` transactional functions (`tx_*`).
+    4. Replace `GENERATED ALWAYS AS IDENTITY` and `concat_ws('|', ...)` with serialized `seq` allocation inside `compute_audit_log_hash()` (under `pg_advisory_xact_lock`) and unambiguous `jsonb_build_array(...)::text` SHA-256 hashing, plus `trg_audit_logs_prevent_tampering` and `verify_audit_log_chain()`.
+    5. Replace regex-based Storage policy cleanup in `supabase/storage.sql` with a fail-closed `AS RESTRICTIVE` policy (`storage_documents_deny_all_clients` on `storage.objects` for `anon, authenticated`) and an informational `pg_policies` `RAISE NOTICE` loop.
+
+### Session Task 9 — Email Verification & Owner-Only Audit Visibility
+- **User Prompt Summary:**
+  - Enforce verified-email checks in PostgreSQL RLS (verified from installed `@supabase/auth-js` types that `JwtPayload` does not guarantee `email_confirmed_at`), restrict `audit_logs` `SELECT` so document events are owner-only and users only see their own `'login'` events, and add `requireVerifiedApiUser()` for future API handlers.
+- **Agent Implementation Report:**
+  - Updated `supabase/schema.sql` to add `public.is_verified_user()` (checking `auth.users.email_confirmed_at IS NOT NULL`), updated `public.is_document_owner()`, and updated all four `SELECT` RLS policies (`profiles_select_own_or_shared_counterparty`, `documents_select_owner_or_recipient`, `document_shares_select_owner_or_recipient`, `audit_logs_select_owner_or_own_login`).
+  - Updated `lib/auth.ts` with `requireVerifiedApiUser()` (`401` unauthenticated / `403` unverified).
+  - Updated `proxy.ts` with `PROTECTED_API_PREFIXES` (`/api/documents`, `/api/audit`) returning JSON `401`/`403` as defense-in-depth.
+  - Updated `THREATS.md` (**T-01**, **T-05**, **T-07**, **T-09**, **T-10**, **T-11**, **T-12**, **T-13**).
+
+### Day 2 Build, Lint & Current Status
+- **Build & Lint:** `npm run build` and `npm run lint` both passed with exit code `0` after the updates to `lib/auth.ts`, `proxy.ts`, `supabase/schema.sql`, and `THREATS.md`.
+- **Supabase Execution & Verification:**
+  - `supabase/storage.sql` was successfully executed in Supabase.
+  - The updated `supabase/schema.sql` was successfully executed in Supabase.
+  - The four updated `SELECT` RLS policies were verified in Supabase.
+  - Both helper functions (`is_verified_user()` and `is_document_owner()`) and their execution permissions were verified in Supabase.
+  - The three audit triggers (`trg_audit_logs_hash_chain`, `trg_audit_logs_prevent_tampering`, and `on_auth_user_created_or_updated` / `audit_logs` triggers) were verified in Supabase.
+- **Pending Live Testing & Application Features:**
+  - Full live security behaviour tests are still pending.
+  - Document upload, sharing, download, and revocation application functionality (API routes and UI pages) is still pending.

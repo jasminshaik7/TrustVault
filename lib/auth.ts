@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { redirect } from "next/navigation";
-import { connection } from "next/server";
+import { connection, NextResponse } from "next/server";
 import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 
@@ -29,4 +29,42 @@ export async function requireVerifiedUser(): Promise<User> {
   }
 
   return user;
+}
+
+export type VerifiedApiUserResult =
+  | { user: User; errorResponse: null }
+  | { user: null; errorResponse: NextResponse };
+
+/**
+ * Authenticates and verifies the caller inside API Route Handlers using
+ * supabase.auth.getUser() (never trusting client-supplied user IDs).
+ * Returns 401 when unauthenticated and 403 when email is unverified.
+ */
+export async function requireVerifiedApiUser(): Promise<VerifiedApiUserResult> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return {
+      user: null,
+      errorResponse: NextResponse.json(
+        { error: "Authentication required" },
+        { status: 401 }
+      ),
+    };
+  }
+
+  if (!user.email_confirmed_at) {
+    return {
+      user: null,
+      errorResponse: NextResponse.json(
+        { error: "Email verification required" },
+        { status: 403 }
+      ),
+    };
+  }
+
+  return { user, errorResponse: null };
 }
