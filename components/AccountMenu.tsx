@@ -165,9 +165,27 @@ export function AccountMenu({ email, isVerified }: AccountMenuProps) {
                 href="/dashboard"
                 role="menuitem"
                 onClick={() => setIsOpen(false)}
-                className="flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium text-[#252B27] transition hover:bg-[#EAE6DA]"
+                className="flex items-center justify-between rounded-xl px-3 py-2 text-sm font-medium text-[#252B27] transition hover:bg-[#EAE6DA]"
               >
                 <span>Document dashboard</span>
+                <span className="text-xs text-[#54715A]">↗</span>
+              </Link>
+              <Link
+                href="/documents"
+                role="menuitem"
+                onClick={() => setIsOpen(false)}
+                className="flex items-center justify-between rounded-xl px-3 py-2 text-sm font-medium text-[#252B27] transition hover:bg-[#EAE6DA]"
+              >
+                <span>My Documents</span>
+                <span className="text-xs text-[#54715A]">↗</span>
+              </Link>
+              <Link
+                href="/shared"
+                role="menuitem"
+                onClick={() => setIsOpen(false)}
+                className="flex items-center justify-between rounded-xl px-3 py-2 text-sm font-medium text-[#252B27] transition hover:bg-[#EAE6DA]"
+              >
+                <span>Shared With Me</span>
                 <span className="text-xs text-[#54715A]">↗</span>
               </Link>
             </div>

@@ -1,54 +1,14 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { requireVerifiedUser } from "@/lib/auth";
-import { AccountMenu } from "@/components/AccountMenu";
-
-function ShieldIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      className="h-5 w-5"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      aria-hidden="true"
-    >
-      <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z" />
-      <path d="m9 12 2 2 4-4" />
-    </svg>
-  );
-}
+import { ArchiveNav } from "@/components/ArchiveNav";
 
 async function DashboardContent() {
   const user = await requireVerifiedUser();
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F3EFE5] text-[#252B27]">
-      <nav className="flex items-center justify-between border-b border-[#DCD7CA] px-6 py-5 md:px-14">
-        <Link href="/" className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#24483B] text-[#F3EFE5]">
-            <ShieldIcon />
-          </div>
-          <div>
-            <span className="block font-serif text-2xl font-bold tracking-tight">
-              TrustVault
-            </span>
-            <span className="block text-[9px] uppercase tracking-[0.25em] text-[#887D6D]">
-              The Private Archive
-            </span>
-          </div>
-        </Link>
-
-        <div className="flex items-center gap-4">
-          <Link
-            href="/"
-            className="hidden text-sm text-[#706E63] hover:text-[#24483B] sm:inline"
-          >
-            Home
-          </Link>
-          <AccountMenu email={user.email ?? ""} isVerified={true} />
-        </div>
-      </nav>
+      <ArchiveNav email={user.email ?? ""} active="dashboard" />
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-12 md:px-14 md:py-16">
         <div className="flex flex-col justify-between gap-6 border-b border-[#DCD7CA] pb-8 md:flex-row md:items-end">
@@ -72,28 +32,63 @@ async function DashboardContent() {
           </span>
         </div>
 
-        <section className="mt-10 grid gap-6 md:grid-cols-2">
-          <article className="rounded-[2rem] border border-[#E1DACB] bg-[#FAF8F1] p-7 shadow-lg shadow-[#554A37]/5">
+        <section className="mt-10 grid gap-6 md:grid-cols-3">
+          <Link
+            href="/documents"
+            className="group rounded-[2rem] border border-[#E1DACB] bg-[#FAF8F1] p-7 shadow-lg shadow-[#554A37]/5 transition hover:-translate-y-0.5 hover:border-[#24483B]/40"
+          >
             <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#9B6949]">
-              Next Milestone
+              Owner Workspace
             </p>
-            <h2 className="mt-2 font-serif text-2xl">My Documents</h2>
+            <h2 className="mt-2 font-serif text-2xl group-hover:text-[#24483B]">
+              My Documents
+            </h2>
             <p className="mt-3 text-sm leading-7 text-[#777367]">
-              Private document uploads, Supabase Storage buckets, and
-              owner-only controls will be implemented in the next phase.
+              Upload private files, preview or download, share with verified
+              users, change permissions, and revoke access immediately.
             </p>
-          </article>
+            <span className="mt-5 inline-block text-xs font-semibold text-[#24483B]">
+              Open My Documents ↗
+            </span>
+          </Link>
 
-          <article className="rounded-[2rem] border border-[#E1DACB] bg-[#FAF8F1] p-7 shadow-lg shadow-[#554A37]/5">
+          <Link
+            href="/shared"
+            className="group rounded-[2rem] border border-[#E1DACB] bg-[#FAF8F1] p-7 shadow-lg shadow-[#554A37]/5 transition hover:-translate-y-0.5 hover:border-[#24483B]/40"
+          >
             <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#9B6949]">
-              Next Milestone
+              Recipient View
             </p>
-            <h2 className="mt-2 font-serif text-2xl">Shared With Me</h2>
+            <h2 className="mt-2 font-serif text-2xl group-hover:text-[#24483B]">
+              Shared With Me
+            </h2>
             <p className="mt-3 text-sm leading-7 text-[#777367]">
-              Granular view/download permissions, immediate revocation, and
-              audit logging will appear here once document sharing is enabled.
+              Access documents shared with your account with server-enforced
+              view or download permissions.
             </p>
-          </article>
+            <span className="mt-5 inline-block text-xs font-semibold text-[#24483B]">
+              Open Shared With Me ↗
+            </span>
+          </Link>
+
+          <Link
+            href="/documents#audit-log"
+            className="group rounded-[2rem] border border-[#E1DACB] bg-[#FAF8F1] p-7 shadow-lg shadow-[#554A37]/5 transition hover:-translate-y-0.5 hover:border-[#24483B]/40"
+          >
+            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#9B6949]">
+              Accountability
+            </p>
+            <h2 className="mt-2 font-serif text-2xl group-hover:text-[#24483B]">
+              Audit Log
+            </h2>
+            <p className="mt-3 text-sm leading-7 text-[#777367]">
+              Inspect the tamper-evident SHA-256 hash-chained log of your
+              document activity and logins.
+            </p>
+            <span className="mt-5 inline-block text-xs font-semibold text-[#24483B]">
+              View Audit Log ↗
+            </span>
+          </Link>
         </section>
       </main>
 

@@ -685,7 +685,12 @@ REVOKE ALL ON FUNCTION public.tx_revoke_share_with_audit(uuid, uuid, text, uuid)
 GRANT EXECUTE ON FUNCTION public.tx_revoke_share_with_audit(uuid, uuid, text, uuid)
   TO service_role;
 
--- 5.5 Server-Verified Login Audit Event
+-- 5.5 Server-Verified Login Audit Event (Race-Safe Deduplication)
+-- Acquires a per-actor transaction-scoped advisory lock BEFORE checking and
+-- inserting, eliminating check-then-insert races under concurrent requests.
+-- Limitation: If p_metadata->>'last_sign_in_at' is missing/empty, timestamp-based
+-- deduplication cannot be guaranteed; the event is still recorded with
+-- metadata.deduplication_skipped = true so genuine logins are not lost.
 CREATE OR REPLACE FUNCTION public.tx_log_login_audit(
   p_actor_id uuid,
   p_actor_email text,
@@ -698,7 +703,38 @@ SET search_path = pg_catalog, public
 AS $$
 DECLARE
   v_audit_id uuid;
+  v_sign_in_at text;
+  v_final_metadata jsonb;
 BEGIN
+  IF p_actor_id IS NULL OR p_actor_email IS NULL OR char_length(trim(p_actor_email)) = 0 THEN
+    RAISE EXCEPTION 'Authenticated actor_id and actor_email are required';
+  END IF;
+
+  -- Serialize concurrent login-audit attempts for the same actor.
+  PERFORM pg_advisory_xact_lock(hashtext('public.tx_log_login_audit:' || p_actor_id::text));
+
+  v_final_metadata := COALESCE(p_metadata, '{}'::jsonb);
+  v_sign_in_at := NULLIF(trim(COALESCE(v_final_metadata ->> 'last_sign_in_at', '')), '');
+
+  IF v_sign_in_at IS NOT NULL THEN
+    SELECT al.id
+    INTO v_audit_id
+    FROM public.audit_logs al
+    WHERE al.actor_id = p_actor_id
+      AND al.action = 'login'
+      AND al.metadata ->> 'last_sign_in_at' = v_sign_in_at
+    LIMIT 1;
+
+    IF FOUND THEN
+      RETURN v_audit_id;
+    END IF;
+  ELSE
+    v_final_metadata := v_final_metadata || jsonb_build_object(
+      'deduplication_skipped', true,
+      'deduplication_reason', 'missing_last_sign_in_at'
+    );
+  END IF;
+
   INSERT INTO public.audit_logs (
     actor_id, actor_email, action, metadata
   )
@@ -706,7 +742,7 @@ BEGIN
     p_actor_id,
     lower(p_actor_email),
     'login',
-    COALESCE(p_metadata, '{}'::jsonb)
+    v_final_metadata
   )
   RETURNING id INTO v_audit_id;
 
@@ -817,6 +853,21 @@ GRANT SELECT ON public.profiles TO authenticated;
 GRANT SELECT ON public.documents TO authenticated;
 GRANT SELECT ON public.document_shares TO authenticated;
 GRANT SELECT ON public.audit_logs TO authenticated;
+
+-- Direct read-only (SELECT) access for server-side createAdminClient() queries
+-- (document listing, share lookups, and profile email resolution).
+-- First revoke all default privileges (including TRUNCATE/REFERENCES/TRIGGER),
+-- then grant SELECT only where directly queried. All mutations execute via
+-- SECURITY DEFINER tx_* functions, and audit_logs is queried via the
+-- user-scoped authenticated client (RLS enforced).
+REVOKE ALL ON public.profiles FROM service_role;
+REVOKE ALL ON public.documents FROM service_role;
+REVOKE ALL ON public.document_shares FROM service_role;
+REVOKE ALL ON public.audit_logs FROM service_role;
+
+GRANT SELECT ON public.profiles TO service_role;
+GRANT SELECT ON public.documents TO service_role;
+GRANT SELECT ON public.document_shares TO service_role;
 
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.documents ENABLE ROW LEVEL SECURITY;

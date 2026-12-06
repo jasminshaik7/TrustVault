@@ -127,3 +127,58 @@ The following foundation was completed prior to the Antigravity Agent session (g
 - **Pending Live Testing & Application Features:**
   - Full live security behaviour tests are still pending.
   - Document upload, sharing, download, and revocation application functionality (API routes and UI pages) is still pending.
+
+---
+
+## 5. Antigravity Agent Prompts & Implementation Reports — Day 3 (December 6, 2026)
+
+### Session Task 10 — Server-Only Admin Client & Core Document APIs
+- **User Prompt Summary:**
+  - Inspect unfinished Day 2/Day 3 work, create `lib/supabase/admin.ts` (`server-only`, `SUPABASE_SERVICE_ROLE_KEY`, session persistence disabled), implement `POST /api/documents/upload` and `GET /api/documents`, implement `GET /api/documents/[id]/access` (server-side streaming) and `DELETE /api/documents/[id]`, and implement `GET/POST/PATCH/DELETE /api/documents/[id]/share` and `GET /api/audit`.
+- **Agent Implementation Report:**
+  - Installed `server-only` and created `lib/supabase/admin.ts`.
+  - Implemented `app/api/documents/upload/route.ts` (10 MB limit, PDF/DOCX/XLSX/TXT/PNG/JPEG MIME+extension validation, `tx_create_document_with_audit`, compensating Storage cleanup on DB failure).
+  - Implemented `app/api/documents/route.ts` (`owned` and `sharedWithMe` collections), later refined to use separate single-table queries instead of an embedded PostgREST `documents!inner(...)` join.
+  - Implemented `app/api/documents/[id]/access/route.ts` (`tx_authorize_and_log_document_access`, server-side streaming with `Cache-Control: private, no-store`, `X-Content-Type-Options: nosniff`, inline view for safe formats only, no signed URLs).
+  - Implemented `app/api/documents/[id]/route.ts` (`tx_delete_document_with_audit` + Storage object removal).
+  - Implemented `app/api/documents/[id]/share/route.ts` (`find_verified_user_by_email`, `tx_upsert_share_with_audit`, `tx_revoke_share_with_audit`) and `app/api/audit/route.ts` (user-scoped RLS `GET`).
+
+### Session Task 11 — Document Management UI & Race-Safe Login Audit
+- **User Prompt Summary:**
+  - Build **My Documents** (`app/documents/page.tsx`), **Shared With Me** (`app/shared/page.tsx`), and update **Dashboard** (`app/dashboard/page.tsx`) in the Forest & Copper theme; implement server-verified `'login'` audit logging and fix the check-then-insert deduplication race condition.
+- **Agent Implementation Report:**
+  - Created `components/ArchiveNav.tsx`, `components/DocumentViewerModal.tsx`, `components/MyDocumentsClient.tsx`, `components/SharedWithMeClient.tsx`, `lib/document-client.ts`, `app/documents/page.tsx`, and `app/shared/page.tsx`; updated `app/dashboard/page.tsx` and `components/AccountMenu.tsx`.
+  - Created `app/api/audit/login/route.ts` and updated `tx_log_login_audit` in `supabase/schema.sql` with a per-actor `pg_advisory_xact_lock` and `last_sign_in_at` deduplication (marking `deduplication_skipped: true` if `last_sign_in_at` is absent).
+
+### Session Task 12 — `service_role` Least-Privilege Grants & Live Security Testing
+- **User Prompt Summary:**
+  - Diagnose `42501 permission denied for table documents` in `GET /api/documents`, add least-privilege `service_role` `SELECT` grants after revoking default privileges (`TRUNCATE`/`REFERENCES`/`TRIGGER`), and run live functional and audit security tests.
+- **Agent Implementation Report:**
+  - Updated `supabase/schema.sql` with `REVOKE ALL ON public.profiles, public.documents, public.document_shares, public.audit_logs FROM service_role;` followed by `GRANT SELECT` on `profiles`, `documents`, and `document_shares` only (preserving zero table grants on `audit_logs` for `service_role`).
+
+### Day 3 Live Verification & Remaining Limitations
+- **Build & Lint:** `npm run build` and `npm run lint` passed (`exit code 0`).
+- **Live Tests Verified by Developer:**
+  - `service_role` least-privilege `SELECT` grants verified in Supabase.
+  - Document listing, upload, view, download, and owner-only deletion tested successfully.
+  - Sharing with a verified second account using both `view` and `download` permissions tested successfully.
+  - View-only download restriction live test passed:
+    - Account A shared a document with Account B using `view` permission.
+    - Account B could open and view the document.
+    - Account B directly called `GET /api/documents/{id}/access?intent=download` and received HTTP `403 Forbidden` with `"You do not have permission to access this document."`; no download was permitted.
+  - Immediate revocation tested successfully (revoked recipient blocked on subsequent access).
+  - Audit log events observed for `upload`, `view`, `download`, `delete`, `share`, and `revoke`.
+  - Live authentication & access-isolation tests:
+    - Unverified account blocked from normal sign-in until email verification.
+    - Logged-out visitor redirected from `/documents` to `/login`.
+    - Logged-out `GET /api/documents` returned `401` (`"Authentication required"`).
+    - Account B's `GET /api/audit?documentId=...` for Account A's document returned `200` with `{ logs: [] }`.
+  - Live audit security tests:
+    - `authenticated` `UPDATE` on `audit_logs` denied (`42501`).
+    - `authenticated` `DELETE` on `audit_logs` denied (`42501`).
+    - `service_role` `TRUNCATE` on `audit_logs` denied (`42501`).
+    - `verify_audit_log_chain()` returned `is_valid = true` with `19` records.
+- **Remaining Limitations & Outstanding Tests:**
+  - **No external checkpoint:** `verify_audit_log_chain()` verifies internal consistency of remaining rows, but there is no external `(seq, entry_hash)` checkpoint to detect deletion of trailing audit records.
+  - **Privileged DBA bypass:** Database superusers (`postgres`) can disable triggers or rewrite the table.
+  - **Outstanding live checks:** Direct browser Storage API rejection (`storage_documents_deny_all_clients`), cross-user owner-only delete/share bypass protection (`DELETE` / `POST /share` as Account B), and concurrent login-audit deduplication (recommended, not independently verified).

@@ -403,6 +403,8 @@ function LoginContent() {
             title: "Login successful",
             description: `Signed in as ${data.user.email ?? trimmedEmail}.`,
           });
+          // Best-effort server-verified login audit (server derives actor from session).
+          void fetch("/api/audit/login", { method: "POST" }).catch(() => {});
           router.refresh();
           router.push("/dashboard");
         }

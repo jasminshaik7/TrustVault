@@ -10,25 +10,30 @@ TrustVault is a secure, privacy-first document-sharing web application built wit
 
 - **Framework:** Next.js 16.5.0 (App Router, Cache Components)
 - **UI:** React 19.3.1, TypeScript, Tailwind CSS v4
-- **Backend / Auth:** Supabase Auth (`@supabase/supabase-js`, `@supabase/ssr`)
+- **Backend / Auth / Storage:** Supabase Auth, PostgreSQL (RLS + `SECURITY DEFINER` transactions), and Private Supabase Storage (`@supabase/supabase-js`, `@supabase/ssr`, `server-only`)
 
 ---
 
 ## Current Implementation Status
 
-### Completed (Authentication & Foundation)
-- **Homepage (`app/page.tsx`):** Forest & Copper editorial landing page with `<Suspense>`-wrapped server-side auth navigation (`Sign in`, `Get started`, `Create account` CTA for visitors; `AccountMenu` with initials, email, verification badge, dashboard link, and sign-out for authenticated users; verification reminder banner for unverified users).
-- **Authentication (`app/login/page.tsx`):** Email/password registration and login, password visibility toggle, resend verification email, verified vs. unverified session views, and toast notifications (`components/ToastProvider.tsx`).
-- **Server Auth Callback (`app/auth/callback/route.ts`):** Handles Supabase email confirmation (`code` via `exchangeCodeForSession` and `token_hash`+`type` via `verifyOtp`) with open-redirect validation.
-- **Server-Side Session & Route Protection (`proxy.ts`, `lib/auth.ts`):** Refreshes Supabase session cookies and blocks unauthenticated or unverified users from `/dashboard`, `/documents`, and `/shared`.
-- **Protected Dashboard Placeholder (`app/dashboard/page.tsx`):** Server-protected route (`requireVerifiedUser()`) awaiting document features.
+### Completed & Verified
+- **Authentication & Session Protection:**
+  - Email/password registration and login (`app/login/page.tsx`), server-side email confirmation callback (`app/auth/callback/route.ts`), session refresh and route/API protection (`proxy.ts`, `lib/auth.ts`), and homepage auth navigation (`app/page.tsx`, `components/AccountMenu.tsx`).
+- **Database & Private Storage Security (`supabase/schema.sql`, `supabase/storage.sql`):**
+  - Tables: `profiles`, `documents`, `document_shares`, and hash-chained `audit_logs`.
+  - Least-privilege grants (`REVOKE ALL` + `GRANT SELECT` only for `service_role` on `profiles`, `documents`, `document_shares`; zero table grants on `audit_logs` for `service_role`; `SELECT`-only RLS for `authenticated`).
+  - Private `documents` Storage bucket (`public = false`) with fail-closed `storage_documents_deny_all_clients` (`AS RESTRICTIVE`) policy.
+  - Verified live: `authenticated` `UPDATE`/`DELETE` on `audit_logs` denied (`42501`), `service_role` `TRUNCATE` on `audit_logs` denied (`42501`), and `verify_audit_log_chain()` returned `is_valid = true` across 19 records.
+- **Core Document APIs & UI:**
+  - Server-only admin client (`lib/supabase/admin.ts`).
+  - Document upload (`POST /api/documents/upload` — 10 MB limit, PDF/DOCX/XLSX/TXT/PNG/JPEG, compensating Storage cleanup), listing (`GET /api/documents`), server-streamed viewing/downloading (`GET /api/documents/[id]/access` with `Cache-Control: private, no-store`), owner-only deletion (`DELETE /api/documents/[id]`), sharing/permission updates/immediate revocation (`GET/POST/PATCH/DELETE /api/documents/[id]/share`), audit log retrieval (`GET /api/audit`), and race-safe login audit (`POST /api/audit/login`).
+  - **My Documents** (`app/documents/page.tsx`), **Shared With Me** (`app/shared/page.tsx`), **Dashboard** (`app/dashboard/page.tsx`), and **Document Viewer Modal** (`components/DocumentViewerModal.tsx`).
+  - Live functional tests passed for listing, upload, view, download, deletion, sharing (`view` and `download`) with a verified second account, immediate revocation, and observed audit events (`upload`, `view`, `download`, `delete`, `share`, `revoke`).
 
-### Pending (Next Phases)
-- PostgreSQL schema (`documents`, `document_shares`, `audit_logs`) with Row Level Security (RLS) policies
-- Private Supabase Storage bucket and short-lived signed URLs
-- Document upload, **My Documents**, and **Shared With Me** pages
-- Owner-only sharing (`view` / `download` permissions), immediate revocation, and deletion
-- Append-only, tamper-evident audit logging
+### Remaining Limitations & Pending Checks
+- **External Audit Checkpoint:** `verify_audit_log_chain()` does not have an external `(seq, entry_hash)` checkpoint to detect deletion of trailing audit records.
+- **Privileged DBA Limitation:** Privileged database administrators (`postgres` superuser) can bypass database-level RLS and triggers.
+- **Outstanding Live Tests:** Explicit live verification of unverified-user API blocking (`403`), direct browser Storage API rejection, `'view'`-only recipient `intent=download` (`403`) rejection, and concurrent `'login'` deduplication remains pending.
 
 ---
 
@@ -40,9 +45,10 @@ TrustVault is a secure, privacy-first document-sharing web application built wit
    ```
 
 2. **Configure environment variables:**
-   Create `.env.local` in the project root with your Supabase project credentials:
+   Create `.env.local` in the project root with:
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+   - `SUPABASE_SERVICE_ROLE_KEY` *(server-only; never prefix with `NEXT_PUBLIC_`)*
 
    In your Supabase Dashboard (**Authentication → URL Configuration**), set:
    - **Site URL:** `http://localhost:3000`
@@ -65,4 +71,4 @@ TrustVault is a secure, privacy-first document-sharing web application built wit
 ## Project Documentation
 
 - [PROMPTS.md](./PROMPTS.md) — AI-assisted development log, prompts, root-cause fixes, and verification status.
-- [THREATS.md](./THREATS.md) — Security threat model, implemented controls, and pending security requirements.
+- [THREATS.md](./THREATS.md) — Security threat model, implemented controls, live test results, and remaining limitations.
