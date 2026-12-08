@@ -181,4 +181,31 @@ The following foundation was completed prior to the Antigravity Agent session (g
 - **Remaining Limitations & Outstanding Tests:**
   - **No external checkpoint:** `verify_audit_log_chain()` verifies internal consistency of remaining rows, but there is no external `(seq, entry_hash)` checkpoint to detect deletion of trailing audit records.
   - **Privileged DBA bypass:** Database superusers (`postgres`) can disable triggers or rewrite the table.
-  - **Outstanding live checks:** Direct browser Storage API rejection (`storage_documents_deny_all_clients`), cross-user owner-only delete/share bypass protection (`DELETE` / `POST /share` as Account B), and concurrent login-audit deduplication (recommended, not independently verified).
+  - **Outstanding live checks:** Cross-user `POST`/`PATCH`/`DELETE` `/share` requests, Storage `UPDATE` and `DELETE` SQL Editor checks (not independently confirmed), unverified-user live API `403`, and concurrent login-audit deduplication (recommended, not independently verified).
+
+---
+
+## 6. Antigravity Agent Prompts & Implementation Reports — Day 4 (December 7–8, 2026)
+
+### Session Task 13 — Day 4 Security Review & Share API Hardening
+- **User Prompt Summary:**
+  - Perform a read-only deployment and security inspection, prepare Storage `SELECT`/`INSERT`/`UPDATE`/`DELETE` SQL tests, inspect `DELETE /api/documents/[id]` and `/api/documents/[id]/share`, and fix the pre-ownership lookup order in `app/api/documents/[id]/share/route.ts`.
+- **Agent Implementation Report:**
+  - Updated `app/api/documents/[id]/share/route.ts` so both `PATCH` and `DELETE` verify `public.documents` ownership (`owner_id = user.id`) **before** looking up shares or calling `find_verified_user_by_email`, returning consistent `403` responses to non-owners and preventing recipient-email probing.
+  - **Validation:** `npm run lint` and `npm run build` both passed (`exit code 0`) after the code change.
+
+### Day 4 Live Security Verification & Remaining Pending Checks
+- **Direct Storage RLS Checks (Supabase SQL Editor):**
+  - Confirmed `documents` bucket is private (`public = false`).
+  - Confirmed `authenticated` `SELECT` on `storage.objects` for `bucket_id = 'documents'` returned `0` rows.
+  - Confirmed `authenticated` `INSERT` into `storage.objects` for `bucket_id = 'documents'` was denied by RLS (`42501: new row violates row-level security policy for table "objects"`).
+  - *Note:* Storage `UPDATE` and `DELETE` were **not** independently confirmed through the SQL Editor.
+- **Cross-User Owner-Only Authorization — G4 (December 8, 2026 Live Tests Passed):**
+  All four tests were performed while authenticated as **Account B** against a document owned by **Account A** (shared with Account B in Shared With Me), confirming Account B could not manage Account A's document or its shares:
+  1. **Cross-user document deletion** (`DELETE /api/documents/{documentId}`): HTTP `403 Forbidden` — `"Document not found or you do not have permission to delete it."`
+  2. **Cross-user share creation** (`POST /api/documents/{documentId}/share`): HTTP `403 Forbidden` — `"Document not found or you do not have permission to share it."`
+  3. **Cross-user permission modification** (`PATCH /api/documents/{documentId}/share`): HTTP `403 Forbidden` — `"Document not found or you do not have permission to modify shares."`
+  4. **Cross-user share revocation** (`DELETE /api/documents/{documentId}/share?recipientEmail=...`): HTTP `403 Forbidden` — `"Document not found or you do not have permission to revoke shares."`
+- **Pending Live Checks:**
+  - Direct Storage `UPDATE` and `DELETE` SQL Editor tests were not independently confirmed.
+  - Unverified-account API rejection (`403`) and concurrent login-audit deduplication (recommended) remain pending.

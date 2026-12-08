@@ -10,11 +10,11 @@ async function SharedPageContent() {
     <div className="flex min-h-screen flex-col bg-[#F3EFE5] text-[#252B27]">
       <ArchiveNav email={user.email ?? ""} active="shared" />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-10 md:px-14 md:py-14">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-14 md:px-14 md:py-20">
         <SharedWithMeClient />
       </main>
 
-      <footer className="flex flex-col justify-between gap-3 bg-[#24483B] px-6 py-6 text-[#F3EFE5] md:flex-row md:items-center md:px-14">
+      <footer className="flex flex-col justify-between gap-3 bg-[#24483B] px-6 py-8 text-[#F3EFE5] md:flex-row md:items-center md:px-14 md:py-10">
         <p className="font-serif text-xl">
           TrustVault<span className="text-[#C68B61]">.</span>
         </p>

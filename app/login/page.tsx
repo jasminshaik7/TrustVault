@@ -593,7 +593,7 @@ function LoginContent() {
         </Link>
       </nav>
 
-      <main className="mx-auto grid w-full max-w-6xl flex-1 items-center gap-12 px-6 py-12 md:grid-cols-[1fr_1.05fr] md:px-14 md:py-16">
+      <main className="mx-auto grid w-full max-w-6xl flex-1 items-center gap-12 px-6 py-16 md:grid-cols-[1fr_1.05fr] md:px-14 md:py-24 lg:py-28">
         <div className="flex flex-col justify-center">
           <div className="mb-6 flex items-center gap-3">
             <span className="h-px w-10 bg-[#B77950]" />
@@ -987,7 +987,7 @@ function LoginContent() {
         </div>
       </main>
 
-      <footer className="flex flex-col justify-between gap-3 bg-[#24483B] px-6 py-6 text-[#F3EFE5] md:flex-row md:items-center md:px-14">
+      <footer className="flex flex-col justify-between gap-3 bg-[#24483B] px-6 py-8 text-[#F3EFE5] md:flex-row md:items-center md:px-14 md:py-10">
         <p className="font-serif text-xl">
           TrustVault<span className="text-[#C68B61]">.</span>
         </p>

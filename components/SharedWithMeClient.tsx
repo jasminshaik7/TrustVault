@@ -147,7 +147,7 @@ export function SharedWithMeClient() {
 
   return (
     <div>
-      <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-[#DCD7CA] pb-6">
+      <div className="mb-10 flex flex-wrap items-end justify-between gap-4 border-b border-[#DCD7CA] pb-8">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#9B6949]">
             Received Access
@@ -181,11 +181,11 @@ export function SharedWithMeClient() {
       )}
 
       {isLoading ? (
-        <div className="rounded-[2rem] border border-[#E1DACB] bg-[#FAF8F1] p-10 text-center text-sm text-[#777367]">
+        <div className="rounded-[2rem] border border-[#E1DACB] bg-[#FAF8F1] p-12 text-center text-sm text-[#777367] md:p-16">
           Loading shared documents...
         </div>
       ) : documents.length === 0 ? (
-        <div className="rounded-[2rem] border border-[#E1DACB] bg-[#FAF8F1] p-10 text-center">
+        <div className="rounded-[2rem] border border-[#E1DACB] bg-[#FAF8F1] p-12 text-center md:p-16">
           <p className="font-serif text-xl text-[#252B27]">
             No documents have been shared with you yet.
           </p>

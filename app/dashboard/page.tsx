@@ -10,8 +10,8 @@ async function DashboardContent() {
     <div className="flex min-h-screen flex-col bg-[#F3EFE5] text-[#252B27]">
       <ArchiveNav email={user.email ?? ""} active="dashboard" />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-12 md:px-14 md:py-16">
-        <div className="flex flex-col justify-between gap-6 border-b border-[#DCD7CA] pb-8 md:flex-row md:items-end">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-16 md:px-14 md:py-24">
+        <div className="flex flex-col justify-between gap-6 border-b border-[#DCD7CA] pb-10 md:flex-row md:items-end">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#9B6949]">
               Verified Archive
@@ -32,10 +32,10 @@ async function DashboardContent() {
           </span>
         </div>
 
-        <section className="mt-10 grid gap-6 md:grid-cols-3">
+        <section className="mt-12 grid gap-7 md:grid-cols-3">
           <Link
             href="/documents"
-            className="group rounded-[2rem] border border-[#E1DACB] bg-[#FAF8F1] p-7 shadow-lg shadow-[#554A37]/5 transition hover:-translate-y-0.5 hover:border-[#24483B]/40"
+            className="group rounded-[2rem] border border-[#E1DACB] bg-[#FAF8F1] p-8 shadow-lg shadow-[#554A37]/5 transition hover:-translate-y-0.5 hover:border-[#24483B]/40 md:p-9"
           >
             <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#9B6949]">
               Owner Workspace
@@ -54,7 +54,7 @@ async function DashboardContent() {
 
           <Link
             href="/shared"
-            className="group rounded-[2rem] border border-[#E1DACB] bg-[#FAF8F1] p-7 shadow-lg shadow-[#554A37]/5 transition hover:-translate-y-0.5 hover:border-[#24483B]/40"
+            className="group rounded-[2rem] border border-[#E1DACB] bg-[#FAF8F1] p-8 shadow-lg shadow-[#554A37]/5 transition hover:-translate-y-0.5 hover:border-[#24483B]/40 md:p-9"
           >
             <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#9B6949]">
               Recipient View
@@ -73,7 +73,7 @@ async function DashboardContent() {
 
           <Link
             href="/documents#audit-log"
-            className="group rounded-[2rem] border border-[#E1DACB] bg-[#FAF8F1] p-7 shadow-lg shadow-[#554A37]/5 transition hover:-translate-y-0.5 hover:border-[#24483B]/40"
+            className="group rounded-[2rem] border border-[#E1DACB] bg-[#FAF8F1] p-8 shadow-lg shadow-[#554A37]/5 transition hover:-translate-y-0.5 hover:border-[#24483B]/40 md:p-9"
           >
             <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#9B6949]">
               Accountability
@@ -92,7 +92,7 @@ async function DashboardContent() {
         </section>
       </main>
 
-      <footer className="flex flex-col justify-between gap-3 bg-[#24483B] px-6 py-6 text-[#F3EFE5] md:flex-row md:items-center md:px-14">
+      <footer className="flex flex-col justify-between gap-3 bg-[#24483B] px-6 py-8 text-[#F3EFE5] md:flex-row md:items-center md:px-14 md:py-10">
         <p className="font-serif text-xl">
           TrustVault<span className="text-[#C68B61]">.</span>
         </p>

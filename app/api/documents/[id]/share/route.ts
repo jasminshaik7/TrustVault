@@ -311,6 +311,29 @@ export async function PATCH(
 
   const admin = createAdminClient();
 
+  // Verify document ownership BEFORE any share or recipient email lookup.
+  const { data: doc, error: docError } = await admin
+    .from("documents")
+    .select("id, owner_id")
+    .eq("id", docId)
+    .eq("owner_id", user.id)
+    .maybeSingle();
+
+  if (docError) {
+    console.error("Failed to verify document ownership:", docId);
+    return NextResponse.json(
+      { error: "Unable to update share permission." },
+      { status: 500 }
+    );
+  }
+
+  if (!doc) {
+    return NextResponse.json(
+      { error: "Document not found or you do not have permission to modify shares." },
+      { status: 403 }
+    );
+  }
+
   let targetRecipientId: string | null = null;
   let targetRecipientEmail: string | null = null;
 
@@ -474,6 +497,29 @@ export async function DELETE(
   }
 
   const admin = createAdminClient();
+
+  // Verify document ownership BEFORE any share or recipient email lookup.
+  const { data: doc, error: docError } = await admin
+    .from("documents")
+    .select("id, owner_id")
+    .eq("id", docId)
+    .eq("owner_id", user.id)
+    .maybeSingle();
+
+  if (docError) {
+    console.error("Failed to verify document ownership:", docId);
+    return NextResponse.json(
+      { error: "Unable to revoke share." },
+      { status: 500 }
+    );
+  }
+
+  if (!doc) {
+    return NextResponse.json(
+      { error: "Document not found or you do not have permission to revoke shares." },
+      { status: 403 }
+    );
+  }
 
   let targetRecipientId: string | null = null;
 

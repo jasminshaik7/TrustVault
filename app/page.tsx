@@ -186,7 +186,7 @@ export default function Home() {
         <UnverifiedNoticeBanner />
       </Suspense>
 
-      <section className="mx-auto grid max-w-7xl gap-12 px-6 py-16 md:grid-cols-[1.15fr_0.85fr] md:px-14 md:py-24">
+      <section className="mx-auto grid max-w-7xl gap-14 px-6 py-20 md:grid-cols-[1.15fr_0.85fr] md:px-14 md:py-32 lg:py-36">
         <div className="flex flex-col justify-center">
           <div className="mb-7 flex items-center gap-3">
             <span className="h-px w-10 bg-[#B77950]" />
@@ -197,7 +197,7 @@ export default function Home() {
           <h2 className="max-w-2xl font-serif text-5xl leading-[1.12] tracking-tight md:text-7xl">
             Your documents deserve a <span className="italic text-[#54715A]">private</span> place.
           </h2>
-          <p className="mt-7 max-w-lg text-base leading-8 text-[#777367]">
+          <p className="mt-8 max-w-lg text-base leading-8 text-[#777367]">
             Share important files with the right people, control what they can do, and keep a clear record of every interaction.
           </p>
           <Suspense
@@ -220,7 +220,7 @@ export default function Home() {
           >
             <HeroAuthCtas />
           </Suspense>
-          <div className="mt-14 flex items-center gap-4 border-t border-[#DCD7CA] pt-6">
+          <div className="mt-16 flex items-center gap-4 border-t border-[#DCD7CA] pt-8">
             <ShieldIcon />
             <p className="text-xs leading-5 text-[#777367]">
               PRIVATE BY DEFAULT<br />
@@ -229,7 +229,7 @@ export default function Home() {
           </div>
         </div>
 
-        <div className="relative flex items-center justify-center">
+        <div id="archive" className="relative flex scroll-mt-10 items-center justify-center">
           <div className="absolute h-72 w-72 rounded-full bg-[#DCE2D3] blur-3xl md:h-96 md:w-96" />
           <div className="relative w-full max-w-md rounded-[2rem] border border-[#E1DACB] bg-[#FAF8F1] p-6 shadow-2xl shadow-[#554A37]/10 md:p-8">
             <div className="flex items-center justify-between border-b border-[#E7E0D3] pb-5">
@@ -272,19 +272,19 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="features" className="border-t border-[#DCD7CA] bg-[#EAE6DA] px-6 py-16 md:px-14">
+      <section id="features" className="border-t border-[#DCD7CA] bg-[#EAE6DA] px-6 py-24 md:px-14 md:py-32">
         <div className="mx-auto max-w-7xl">
           <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#9B6949]">The principles</p>
           <h2 className="mt-3 font-serif text-4xl">Privacy is not an afterthought.</h2>
-          <div className="mt-10 grid gap-5 md:grid-cols-3">
+          <div className="mt-14 grid gap-6 md:grid-cols-3">
             {[
               { number: "01", title: "Private by nature", text: "Documents begin with their owner. No one else gets access without permission." },
               { number: "02", title: "Permission with purpose", text: "Choose who can view and who can download. Access should be deliberate." },
               { number: "03", title: "A record that remains", text: "Security activity belongs in an accountable, tamper-evident audit trail." },
             ].map((item) => (
-              <article key={item.number} className="rounded-2xl border border-[#D6D0C2] bg-[#F6F2E9] p-7">
+              <article key={item.number} className="rounded-2xl border border-[#D6D0C2] bg-[#F6F2E9] p-8 md:p-9">
                 <p className="font-serif text-3xl italic text-[#B77950]">{item.number}</p>
-                <h3 className="mt-5 font-serif text-2xl">{item.title}</h3>
+                <h3 className="mt-6 font-serif text-2xl">{item.title}</h3>
                 <p className="mt-3 text-sm leading-7 text-[#777367]">{item.text}</p>
               </article>
             ))}
@@ -292,7 +292,7 @@ export default function Home() {
         </div>
       </section>
 
-      <footer className="flex flex-col justify-between gap-3 bg-[#24483B] px-6 py-8 text-[#F3EFE5] md:flex-row md:items-center md:px-14">
+      <footer className="flex flex-col justify-between gap-3 bg-[#24483B] px-6 py-10 text-[#F3EFE5] md:flex-row md:items-center md:px-14 md:py-12">
         <p className="font-serif text-xl">TrustVault<span className="text-[#C68B61]">.</span></p>
         <p className="text-xs text-[#C8D0C5]">A considered approach to confidential document sharing.</p>
         <p className="text-xs text-[#C8D0C5]">Private by default · Trust by design</p>

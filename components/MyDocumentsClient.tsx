@@ -546,7 +546,7 @@ export function MyDocumentsClient() {
   }
 
   return (
-    <div className="space-y-12">
+    <div className="space-y-16 md:space-y-20">
       {/* Upload Card */}
       <section className="rounded-[2rem] border border-[#E1DACB] bg-[#FAF8F1] p-6 shadow-lg shadow-[#554A37]/5 md:p-8">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E7E0D3] pb-5">
