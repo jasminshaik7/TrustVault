@@ -6,6 +6,19 @@ TrustVault is a secure, privacy-first document-sharing web application built wit
 
 ---
 
+## Production Deployment
+
+- **Live Production URL:** https://trustvault-eosin.vercel.app
+- **Hosting Platform:** Vercel (Next.js App Router, imported from private GitHub repository)
+- **Production Environment Variable Names:**
+  - `NEXT_PUBLIC_SUPABASE_URL`
+  - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+  - `SUPABASE_SERVICE_ROLE_KEY` *(server-only; never exposed to client bundles)*
+- **Supabase Auth URL Configuration:** Configured with `https://trustvault-eosin.vercel.app` as Site URL and `/auth/callback` + `/login` in Redirect URLs.
+- **Verified Production Smoke Tests:** Homepage loads, login works, document upload works, Account A can share with verified Account B, Account B can view the shared document, Account A can revoke access, and Account B loses access after revocation.
+
+---
+
 ## Technology Stack
 
 - **Framework:** Next.js 16.5.0 (App Router, Cache Components)
@@ -33,7 +46,7 @@ TrustVault is a secure, privacy-first document-sharing web application built wit
 ### Remaining Limitations & Pending Checks
 - **External Audit Checkpoint:** `verify_audit_log_chain()` does not have an external `(seq, entry_hash)` checkpoint to detect deletion of trailing audit records.
 - **Privileged DBA Limitation:** Privileged database administrators (`postgres` superuser) can bypass database-level RLS and triggers.
-- **Outstanding Live Tests:** Explicit live verification of unverified-user API blocking (`403`), direct browser Storage API rejection, `'view'`-only recipient `intent=download` (`403`) rejection, and concurrent `'login'` deduplication remains pending.
+- **Outstanding Live Tests:** Independent SQL Editor confirmation of Storage `UPDATE` and `DELETE`, unverified-user API blocking (`403`), and concurrent `'login'` deduplication remain pending.
 
 ---
 
